@@ -10,6 +10,7 @@
 /** Prisma model names that carry organizationId. Keep in sync with prisma/schema.prisma. */
 export const TENANT_MODELS: ReadonlySet<string> = new Set([
   "Membership",
+  "MemberInvitation",
   "Role",
   "Team",
   "Company",

@@ -29,23 +29,25 @@ if (!connectionString) {
 const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString }) });
 
 async function main() {
-  const user = await prisma.user.findUnique({ where: { email: email! } });
-  if (!user) throw new Error("No user with that email. Sign in once first.");
-  await prisma.user.update({ where: { id: user.id }, data: { isPlatformAdmin: !remove } });
-  await prisma.auditLog.create({
-    data: {
-      actorType: "SYSTEM",
-      action: remove ? "platform_admin.revoked" : "platform_admin.granted",
-      targetType: "user",
-      targetId: user.id,
-    },
+  await prisma.$transaction(async (tx) => {
+    const user = await tx.user.findUnique({ where: { email: email! } });
+    if (!user) throw new Error("No user with that email. Sign in once first.");
+    await tx.user.update({ where: { id: user.id }, data: { isPlatformAdmin: !remove } });
+    await tx.auditLog.create({
+      data: {
+        actorType: "SYSTEM",
+        action: remove ? "platform_admin.revoked" : "platform_admin.granted",
+        targetType: "user",
+        targetId: user.id,
+      },
+    });
   });
-  console.log(`${email} is ${remove ? "no longer" : "now"} a platform admin.`);
+  console.log(remove ? "Platform access revoked." : "Platform access granted.");
 }
 
 main()
-  .catch((e) => {
-    console.error(e instanceof Error ? e.message : e);
+  .catch(() => {
+    console.error("Could not change access. Check the database and that the user has signed in.");
     process.exitCode = 1;
   })
   .finally(() => prisma.$disconnect());

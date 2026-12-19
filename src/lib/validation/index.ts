@@ -6,3 +6,4 @@ export * from "./automation";
 export * from "./company";
 export * from "./deal";
 export * from "./task";
+export * from "./accounts";

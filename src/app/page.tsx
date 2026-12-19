@@ -17,7 +17,7 @@ import {
   weightedPipelineByCurrency,
 } from "@/core";
 import { configurationStatus } from "@/server/env";
-import { logger } from "@/server/logger";
+import Link from "next/link";
 
 export const dynamic = "force-dynamic";
 
@@ -86,32 +86,9 @@ const sampleStages: Array<{
   },
 ];
 
-async function loadCompany(configured: boolean) {
-  if (!configured) return { db: { ok: null as boolean | null, note: "Phase 1" }, company: null };
-  try {
-    const { rawDb } = await import("@/server/db");
-    // rawDb: setup page only (no sign-in yet). Phase 4 replaces this page and uses the signed-in user's company.
-    const db = rawDb();
-    await Promise.race([
-      db.$queryRaw`SELECT 1`,
-      new Promise((_, r) => setTimeout(() => r(new Error("timeout")), 4000)),
-    ]);
-    const company = await db.organization
-      .findFirst({ select: { name: true, logoUrl: true }, orderBy: { createdAt: "asc" } })
-      .catch(() => null); // tables don't exist until Phase 1's migration
-    return {
-      db: { ok: true, note: company ? "Connected" : "Connected — run migrations" },
-      company,
-    };
-  } catch (error) {
-    logger.warn("setup.db_check_failed", { error });
-    return { db: { ok: false, note: "Could not connect — see terminal" }, company: null };
-  }
-}
-
 export default async function SetupPage() {
   const config = configurationStatus();
-  const { db, company } = await loadCompany(config.database);
+
   const cspActive = Boolean((await headers()).get("content-security-policy"));
   const nodeMajor = Number(process.versions.node.split(".")[0]);
   const quote = calculateQuote(sampleLines, "LKR");
@@ -177,7 +154,11 @@ export default async function SetupPage() {
   const checks: Array<{ label: string; ok: boolean | null; note: string }> = [
     { label: "Node.js", ok: nodeMajor >= 22, note: `v${process.versions.node}` },
     { label: "Security headers", ok: cspActive, note: cspActive ? "CSP nonce active" : "Missing" },
-    { label: "Database", ok: db.ok, note: db.note },
+    {
+      label: "Database",
+      ok: config.database || null,
+      note: config.database ? "Configured" : "Missing",
+    },
     {
       label: "Migrations URL",
       ok: config.migrations || null,
@@ -198,23 +179,19 @@ export default async function SetupPage() {
   const groupHues: Hue[] = ["sky", "amber", "violet", "pink", "mint", "coral", "green"];
 
   return (
-    <AppShell
-      companyName={company?.name ?? "Your company"}
-      logoUrl={company?.logoUrl}
-      active="Dashboard"
-      previewOnly
-    >
+    <AppShell companyName="Sample workspace" active="Dashboard" previewOnly>
       <main id="main" className="mx-auto max-w-7xl space-y-6">
         <section className="animate-fade-up flex flex-wrap items-end justify-between gap-4">
           <div>
             <div className="mb-2 flex flex-wrap gap-2">
-              <Badge tone="accent">Phase 0 · starter</Badge>
+              <Badge tone="accent">Setup preview</Badge>
               <Badge tone="amber">Sample data</Badge>
             </div>
             <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Setup is running</h1>
             <p className="text-muted mt-1 max-w-2xl">
-              Shinzo CRM is installed. Open Claude in VS Code and paste the kickoff prompt from{" "}
-              <code className="num bg-surface-2 rounded-sm px-1.5 text-sm">docs/PROMPTS.md</code>.
+              <Link className="text-accent font-semibold underline" href="/account">
+                Sign in or open your companies →
+              </Link>
             </p>
           </div>
         </section>

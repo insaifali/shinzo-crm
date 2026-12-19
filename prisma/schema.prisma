@@ -285,6 +285,8 @@ enum DataRequestStatus {
 // -----------------------------------------------------------------------------
 
 model Organization {
+  logoPng         Bytes?
+  invitations     MemberInvitation[]
   id              String             @id @default(uuid(7)) @db.Uuid
   name            String             @db.VarChar(200)
   slug            String             @unique @db.VarChar(80)
@@ -1452,4 +1454,19 @@ model OrganizationSetting {
 
   @@unique([organizationId, key])
   @@map("organization_settings")
+}
+
+/// One pending offer per address and company. Only the digest is persisted.
+model MemberInvitation {
+  id             String       @id @default(uuid(7)) @db.Uuid
+  organizationId String       @db.Uuid
+  email          String       @db.VarChar(320)
+  tokenHash      String       @unique @db.Char(64)
+  roleKey        String       @db.VarChar(50)
+  expiresAt      DateTime     @db.Timestamptz(3)
+  usedAt         DateTime?    @db.Timestamptz(3)
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+
+  @@unique([organizationId, email])
+  @@map("member_invitations")
 }

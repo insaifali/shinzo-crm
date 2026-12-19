@@ -51,3 +51,21 @@ export const SECURITY_HEADERS: ReadonlyArray<{ key: string; value: string }> = [
   { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
   { key: "Cross-Origin-Resource-Policy", value: "same-origin" },
 ];
+
+// Restrict ClerkJS and session requests to this instance's Frontend API.
+// Clerk Protect and Turnstile supply bot challenges. Clerk hosts profile images.
+export function clerkOrigins(key: string): CspOptions["extra"] {
+  const host = Buffer.from(key.replace(/^pk_(test|live)_/, ""), "base64")
+    .toString()
+    .replace(/\$$/, "");
+  if (!/^[a-z0-9.-]+$/i.test(host)) return {};
+  const api = "https://" + host;
+  const protect = "https://*.protect.clerk.com";
+  const challenge = "https://challenges.cloudflare.com";
+  return {
+    "script-src": [api, challenge, protect],
+    "connect-src": [api, protect + ":*"],
+    "img-src": ["https://img.clerk.com"],
+    "frame-src": [challenge, protect],
+  };
+}

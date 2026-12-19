@@ -9,10 +9,16 @@ import { scopeArgs, TENANT_MODELS } from "./tenant-scope";
  *  - rawDb() is ONLY for tenancy bootstrap (finding a user's memberships), webhooks resolving their
  *    integration, and background jobs that then switch to tenantDb(). Every rawDb() use needs a comment.
  */
-const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient };
+const globalForPrisma = globalThis as unknown as {
+  prisma?: PrismaClient;
+  prismaConstructor?: typeof PrismaClient;
+};
 
 export function rawDb(): PrismaClient {
-  if (globalForPrisma.prisma) return globalForPrisma.prisma;
+  // Hot reload keeps globalThis alive even when Prisma regenerates a new schema.
+  const cached = globalForPrisma.prisma;
+  if (cached && globalForPrisma.prismaConstructor === PrismaClient) return cached;
+  if (cached) void cached.$disconnect();
   const connectionString = process.env.DATABASE_URL;
   if (!connectionString) {
     throw new Error(
@@ -24,6 +30,7 @@ export function rawDb(): PrismaClient {
     log: process.env.NODE_ENV === "development" ? ["warn", "error"] : ["error"],
   });
   globalForPrisma.prisma = client;
+  globalForPrisma.prismaConstructor = PrismaClient;
   return client;
 }
 

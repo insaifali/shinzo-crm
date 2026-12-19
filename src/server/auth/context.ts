@@ -1,3 +1,5 @@
+import { auth, currentUser } from "@clerk/nextjs/server";
+import { email as emailSchema } from "@/lib/validation/common";
 import "server-only";
 import { cookies } from "next/headers";
 import {
@@ -27,13 +29,45 @@ export interface RequestContext {
 
 export const ACTIVE_ORG_COOKIE = "crm_active_org";
 
-/**
- * Returns the auth provider's user id, or null if signed out.
- * PHASE 3 replaces this body with Clerk: `const { userId } = await auth(); return userId;`
- * Until then it fails closed: nobody is signed in.
- */
 export async function getAuthSubject(): Promise<string | null> {
-  return null;
+  return (await auth()).userId;
+}
+
+// Only the authenticated subject's verified primary address may claim an invitation.
+export async function verifiedProfile(subject: string) {
+  const profile = await currentUser();
+  const primary = profile?.primaryEmailAddress;
+  if (!profile || profile.id !== subject || primary?.verification?.status !== "verified")
+    throw forbidden();
+  const email = emailSchema.parse(primary.emailAddress);
+  return { email, displayName: (profile.fullName?.trim() || email.split("@")[0]!).slice(0, 200) };
+}
+
+export async function requireUser() {
+  const subject = await getAuthSubject();
+  if (!subject) throw unauthenticated();
+  // rawDb: sign-in bootstrap before the user has any company membership.
+  const db = rawDb();
+  let user = await db.user.findUnique({ where: { authProviderId: subject } });
+  if (!user) {
+    const profile = await verifiedProfile(subject);
+    user = await db.user.upsert({
+      where: { authProviderId: subject },
+      create: { authProviderId: subject, ...profile },
+      update: {},
+    });
+  }
+  if (user.status !== "ACTIVE") throw unauthenticated();
+  return user;
+}
+
+export async function companies(userId: string) {
+  // rawDb: list only this signed-in user's active memberships for the company picker.
+  return rawDb().membership.findMany({
+    where: { userId, status: "ACTIVE", organization: { status: "ACTIVE" } },
+    select: { organization: { select: { id: true, name: true, logoPng: true, logoUrl: true } } },
+    orderBy: { joinedAt: "asc" },
+  });
 }
 
 export async function requireContext(): Promise<RequestContext> {
@@ -55,7 +89,12 @@ export async function requireContext(): Promise<RequestContext> {
           teamId: true,
           roles: {
             select: {
-              role: { select: { permissions: { select: { capability: true, scope: true } } } },
+              role: {
+                select: {
+                  organizationId: true,
+                  permissions: { select: { capability: true, scope: true } },
+                },
+              },
             },
           },
         },
@@ -63,11 +102,12 @@ export async function requireContext(): Promise<RequestContext> {
     },
   });
   if (!user || user.status !== "ACTIVE") throw unauthenticated();
+  const wanted = (await cookies()).get(ACTIVE_ORG_COOKIE)?.value;
+  if (wanted && !user.memberships.some((m) => m.organizationId === wanted)) throw notFound();
   if (user.memberships.length === 0)
     throw new AppError(403, "NO_ORGANIZATION", "You are not a member of any organization yet.");
 
   // The cookie is only a hint for WHICH of the user's own organizations is active. It is verified here.
-  const wanted = (await cookies()).get(ACTIVE_ORG_COOKIE)?.value;
   const membership =
     user.memberships.find((m) => m.organizationId === wanted) ??
     (user.memberships.length === 1 ? user.memberships[0] : undefined);
@@ -79,7 +119,11 @@ export async function requireContext(): Promise<RequestContext> {
     membershipId: membership.id,
     organizationId: membership.organizationId,
     teamId: membership.teamId,
-    grants: mergeGrants(membership.roles.flatMap((r) => r.role.permissions)),
+    grants: mergeGrants(
+      membership.roles.flatMap((r) =>
+        r.role.organizationId === membership.organizationId ? r.role.permissions : [],
+      ),
+    ),
     isPlatformAdmin: user.isPlatformAdmin,
   };
 }

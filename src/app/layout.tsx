@@ -1,3 +1,4 @@
+import { ClerkProvider } from "@clerk/nextjs";
 import type { Metadata, Viewport } from "next";
 import { GeistMono } from "geist/font/mono";
 import { GeistSans } from "geist/font/sans";
@@ -45,7 +46,23 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         >
           Skip to content
         </a>
-        <div className="flex-1">{children}</div>
+        <div className="flex-1">
+          {process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY && process.env.CLERK_SECRET_KEY ? (
+            <ClerkProvider
+              nonce={nonce}
+              dynamic
+              signInUrl="/sign-in"
+              signUpUrl="/sign-up"
+              signInFallbackRedirectUrl="/account"
+              signUpFallbackRedirectUrl="/account"
+              afterSignOutUrl="/"
+            >
+              {children}
+            </ClerkProvider>
+          ) : (
+            children
+          )}
+        </div>
         <Footer />
       </body>
     </html>
