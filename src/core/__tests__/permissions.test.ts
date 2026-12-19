@@ -60,3 +60,14 @@ describe("permissions", () => {
     });
   });
 });
+
+it("allows an administrator to read an unassigned lead within the active company", () => {
+  expect(
+    canAccessRecord(
+      mergeGrants(role("admin")),
+      "leads.read",
+      { membershipId: "admin", teamId: null },
+      { ownerId: null, ownerTeamId: null },
+    ),
+  ).toBe(true);
+});

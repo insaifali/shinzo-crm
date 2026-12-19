@@ -11,6 +11,12 @@ import {
 import { formatDocumentNumber, nextSequence, parseDocumentNumber } from "../numbering";
 
 describe("metrics", () => {
+  it("counts converted leads within their original cohort", () => {
+    expect(percentLabel(leadConversionRate([{ converted: true }, { converted: false }]))).toBe(
+      "50.0%",
+    );
+  });
+
   it("win rate = won / (won + lost); open deals ignored", () => {
     const r = winRate([
       { outcome: "WON" },

@@ -144,3 +144,18 @@ describe("approvalRequirement", () => {
     ).toEqual(["NO_POLICY_FOR_CURRENCY"]);
   });
 });
+
+it("rejects a negative discount before calculating tax", () => {
+  expect(() => calculateLine({ ...johnsQuote[0]!, discountValue: "-0.01" }, "LKR")).toThrow(
+    "Discount cannot be negative",
+  );
+});
+
+it("handles a free line without dividing by zero", () => {
+  const free = calculateLine(
+    { ...johnsQuote[0]!, unitPrice: "0", discountValue: "", taxRatePercent: "" },
+    "LKR",
+  );
+  expect(free.lineTotal.isZero()).toBe(true);
+  expect(free.effectiveDiscountPercent.isZero()).toBe(true);
+});

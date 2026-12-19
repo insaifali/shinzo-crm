@@ -18,6 +18,7 @@ describe("validation", () => {
   it("text strips control characters and keeps injection strings as plain text", () => {
     expect(text(100).parse("  hi\u0000there ")).toBe("hithere");
     expect(text(100).parse("' OR '1'='1")).toBe("' OR '1'='1");
+    expect(text(10).parse("\u0000   \u0000")).toBe("");
     expect(text(5).safeParse("toolong").success).toBe(false);
   });
 

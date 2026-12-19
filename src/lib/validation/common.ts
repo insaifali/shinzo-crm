@@ -12,7 +12,7 @@ export const text = (max: number) =>
     .string()
     .trim()
     .max(max, { message: `Must be ${max} characters or fewer` })
-    .transform((s) => s.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, ""));
+    .transform((s) => s.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "").trim());
 
 export const requiredText = (max: number) =>
   text(max).pipe(z.string().min(1, { message: "Required" }));
@@ -56,10 +56,12 @@ export const phone = z
 
 export const isoDate = z.iso.date({ message: "Use YYYY-MM-DD" });
 
-export const pagination = z.object({
-  cursor: id.optional(),
-  limit: z.coerce.number().int().min(1).max(100).default(25),
-});
+export const pagination = z
+  .object({
+    cursor: id.optional(),
+    limit: z.coerce.number().int().min(1).max(100).default(25),
+  })
+  .strict();
 
 /** Idempotency key sent by the browser for "send"/"convert"/"pay" style actions. */
 export const clientRequestId = z

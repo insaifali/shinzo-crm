@@ -113,3 +113,23 @@ describe("refunds, reversals and overdue", () => {
     expect(r).toMatchObject({ outcome: "APPLIED", status: "OVERDUE" });
   });
 });
+
+it("quarantines malformed amounts even on verified events", () => {
+  expect(reconcilePayment(invoice, pay({ amount: "1e3" }), TODAY)).toMatchObject({
+    outcome: "QUARANTINED",
+    reason: "NON_POSITIVE_AMOUNT",
+  });
+});
+
+it("allows a replacement payment after a reversal", () => {
+  const applied: InvoiceState["applied"] = [
+    { providerTransactionId: "initial", kind: "PAYMENT", amount: invoice.total },
+    { providerTransactionId: "reversed", kind: "REVERSAL", amount: invoice.total },
+  ];
+  const result = reconcilePayment(
+    { ...invoice, applied, status: "REFUNDED" },
+    pay({ amount: "172870" }),
+    TODAY,
+  );
+  expect(result).toMatchObject({ outcome: "APPLIED", status: "PAID" });
+});

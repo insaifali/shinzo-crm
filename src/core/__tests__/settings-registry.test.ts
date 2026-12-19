@@ -128,3 +128,21 @@ describe("secrets and webhooks", () => {
     ).toThrow();
   });
 });
+
+it("checks malformed settings, lengths, ports and boolean values", () => {
+  for (const [key, value] of [
+    ["storage.endpoint", "bad"],
+    ["storage.endpoint", "http://example.com"],
+    ["system_email.smtp_port", "0"],
+    ["system_email.smtp_port", "65536"],
+    ["system_email.smtp_port", "1.5"],
+    ["system_email.from_email", "bad"],
+    ["storage.region", "x".repeat(2001)],
+    ["storage.region", " "],
+    ["storage.region", "a\nb"],
+  ] as const)
+    expect(validateSettingValue(def(key), value).ok, key).toBe(false);
+  const flag = { ...def("storage.region"), kind: "boolean" as const };
+  expect(validateSettingValue(flag, "false").ok).toBe(true);
+  expect(validateSettingValue(flag, "1").ok).toBe(false);
+});

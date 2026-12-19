@@ -27,7 +27,7 @@ const primitive = z.union([z.string().max(200), z.number().finite(), z.boolean()
 
 export const conditionSchema = z
   .object({
-    field: z.string().regex(FIELD_PATH, { message: "Invalid field path" }),
+    field: z.string().max(200).regex(FIELD_PATH, { message: "Invalid field path" }),
     operator: z.enum(OPERATORS),
     value: z.union([primitive, z.array(primitive).max(50)]).optional(),
   })

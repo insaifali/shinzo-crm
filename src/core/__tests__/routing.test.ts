@@ -113,3 +113,32 @@ describe("chooseAssignee", () => {
     });
   });
 });
+
+it("skips disabled, mismatched and empty teams before matching a service", () => {
+  const rules = [
+    rule({ priority: 1, enabled: false }),
+    rule({ priority: 2, sourceKey: "website" }),
+    rule({ priority: 3, serviceInterest: "Travel" }),
+    rule({ priority: 4, teamId: "other" }),
+    rule({
+      priority: 5,
+      id: "match",
+      teamId: null,
+      serviceInterest: " SOCIAL MEDIA MANAGEMENT ",
+      strategy: "CAPACITY",
+    }),
+  ];
+  const members = [member("b"), member("a"), member("0", { canWorkLeads: false })];
+  expect(chooseAssignee({ lead, members, rules, existingOwnerId: "0" })).toMatchObject({
+    ruleId: "match",
+    assigneeId: "a",
+  });
+  expect(
+    chooseAssignee({
+      lead: { ...lead, serviceInterest: null },
+      members,
+      rules,
+      existingOwnerId: null,
+    }).reason,
+  ).toBe("UNASSIGNED");
+});
