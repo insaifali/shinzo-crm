@@ -1,0 +1,378 @@
+@import "tailwindcss";
+
+/*
+ * Shinzo CRM design tokens — SYSTEM.md §7. Change colours HERE, never in components.
+ * Direction (docs/design-reference/): dark navy workspace with pastel highlights (01),
+ * clean Kanban cards (02), bright white analytics with a rose accent (03).
+ * Colourful but readable: every text colour meets WCAG AA on its background.
+ *
+ * Each hue has three tokens: --{hue} (strong), --{hue}-soft (badge/tile background),
+ * --{hue}-on (text on a solid --{hue} fill). Accent = one hue, chosen in Settings → Branding.
+ */
+
+/* ---------- Light (reference 03) ---------- */
+:root {
+  --bg: #f4f4f7;
+  --rail: #ffffff;
+  --surface: #ffffff;
+  --surface-2: #f3f3f6;
+  --surface-3: #e9e9ef;
+  --border: #e4e4ea;
+  --border-strong: #cfd0d8;
+  --text: #15161a;
+  --muted: #5e6270;
+
+  --mint: #0f766e;
+  --mint-soft: #dcf3ee;
+  --mint-on: #ffffff;
+  --amber: #965a00;
+  --amber-soft: #fff0d4;
+  --amber-on: #ffffff;
+  --sky: #0b62a8;
+  --sky-soft: #e0effc;
+  --sky-on: #ffffff;
+  --pink: #c2185b;
+  --pink-soft: #fde3ee;
+  --pink-on: #ffffff;
+  --violet: #5b3fc4;
+  --violet-soft: #ece7ff;
+  --violet-on: #ffffff;
+  --coral: #b3361f;
+  --coral-soft: #ffe5df;
+  --coral-on: #ffffff;
+  --green: #1d7a3b;
+  --green-soft: #e1f3e6;
+  --green-on: #ffffff;
+
+  --shadow: 0 1px 2px rgb(21 22 26 / 0.05), 0 4px 16px rgb(21 22 26 / 0.04);
+  --shadow-lift: 0 2px 4px rgb(21 22 26 / 0.06), 0 12px 28px rgb(21 22 26 / 0.08);
+  --chart-fade: 0.18;
+  color-scheme: light;
+}
+
+/* ---------- Dark (reference 01) ---------- */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #17191f;
+    --rail: #1c1f26;
+    --surface: #22252d;
+    --surface-2: #2a2e37;
+    --surface-3: #333844;
+    --border: #323743;
+    --border-strong: #464c5a;
+    --text: #f3f4f6;
+    --muted: #9ba1ad;
+
+    --mint: #93e0cf;
+    --mint-soft: #1d3833;
+    --mint-on: #0b2621;
+    --amber: #f7b955;
+    --amber-soft: #3a2c14;
+    --amber-on: #2a1c00;
+    --sky: #5cb8f2;
+    --sky-soft: #15304a;
+    --sky-on: #04203a;
+    --pink: #f4a7d3;
+    --pink-soft: #3d2234;
+    --pink-on: #3a0d27;
+    --violet: #b9a5ff;
+    --violet-soft: #2b2547;
+    --violet-on: #1d1240;
+    --coral: #ff8f80;
+    --coral-soft: #40201c;
+    --coral-on: #3a0c05;
+    --green: #86dc9f;
+    --green-soft: #1b3524;
+    --green-on: #062b12;
+
+    --shadow: 0 1px 0 rgb(255 255 255 / 0.03) inset;
+    --shadow-lift: 0 1px 0 rgb(255 255 255 / 0.04) inset, 0 12px 28px rgb(0 0 0 / 0.35);
+    --chart-fade: 0.32;
+    color-scheme: dark;
+  }
+}
+
+:root[data-theme="dark"] {
+  --bg: #17191f;
+  --rail: #1c1f26;
+  --surface: #22252d;
+  --surface-2: #2a2e37;
+  --surface-3: #333844;
+  --border: #323743;
+  --border-strong: #464c5a;
+  --text: #f3f4f6;
+  --muted: #9ba1ad;
+
+  --mint: #93e0cf;
+  --mint-soft: #1d3833;
+  --mint-on: #0b2621;
+  --amber: #f7b955;
+  --amber-soft: #3a2c14;
+  --amber-on: #2a1c00;
+  --sky: #5cb8f2;
+  --sky-soft: #15304a;
+  --sky-on: #04203a;
+  --pink: #f4a7d3;
+  --pink-soft: #3d2234;
+  --pink-on: #3a0d27;
+  --violet: #b9a5ff;
+  --violet-soft: #2b2547;
+  --violet-on: #1d1240;
+  --coral: #ff8f80;
+  --coral-soft: #40201c;
+  --coral-on: #3a0c05;
+  --green: #86dc9f;
+  --green-soft: #1b3524;
+  --green-on: #062b12;
+
+  --shadow: 0 1px 0 rgb(255 255 255 / 0.03) inset;
+  --shadow-lift: 0 1px 0 rgb(255 255 255 / 0.04) inset, 0 12px 28px rgb(0 0 0 / 0.35);
+  --chart-fade: 0.32;
+  color-scheme: dark;
+}
+
+/* ---------- Accent (Settings → Branding → Accent colour) ---------- */
+:root,
+:root[data-accent="mint"] {
+  --accent: var(--mint);
+  --accent-soft: var(--mint-soft);
+  --accent-on: var(--mint-on);
+}
+:root[data-accent="sky"] {
+  --accent: var(--sky);
+  --accent-soft: var(--sky-soft);
+  --accent-on: var(--sky-on);
+}
+:root[data-accent="violet"] {
+  --accent: var(--violet);
+  --accent-soft: var(--violet-soft);
+  --accent-on: var(--violet-on);
+}
+:root[data-accent="pink"] {
+  --accent: var(--pink);
+  --accent-soft: var(--pink-soft);
+  --accent-on: var(--pink-on);
+}
+:root[data-accent="amber"] {
+  --accent: var(--amber);
+  --accent-soft: var(--amber-soft);
+  --accent-on: var(--amber-on);
+}
+:root[data-accent="coral"] {
+  --accent: var(--coral);
+  --accent-soft: var(--coral-soft);
+  --accent-on: var(--coral-on);
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-rail: var(--rail);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-text: var(--text);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-on: var(--accent-on);
+
+  --color-mint: var(--mint);
+  --color-mint-soft: var(--mint-soft);
+  --color-mint-on: var(--mint-on);
+  --color-amber: var(--amber);
+  --color-amber-soft: var(--amber-soft);
+  --color-amber-on: var(--amber-on);
+  --color-sky: var(--sky);
+  --color-sky-soft: var(--sky-soft);
+  --color-sky-on: var(--sky-on);
+  --color-pink: var(--pink);
+  --color-pink-soft: var(--pink-soft);
+  --color-pink-on: var(--pink-on);
+  --color-violet: var(--violet);
+  --color-violet-soft: var(--violet-soft);
+  --color-violet-on: var(--violet-on);
+  --color-coral: var(--coral);
+  --color-coral-soft: var(--coral-soft);
+  --color-coral-on: var(--coral-on);
+  --color-green: var(--green);
+  --color-green-soft: var(--green-soft);
+  --color-green-on: var(--green-on);
+
+  /* Meaning → hue */
+  --color-success: var(--green);
+  --color-success-soft: var(--green-soft);
+  --color-warn: var(--amber);
+  --color-warn-soft: var(--amber-soft);
+  --color-danger: var(--coral);
+  --color-danger-soft: var(--coral-soft);
+  --color-info: var(--sky);
+  --color-info-soft: var(--sky-soft);
+
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, "SFMono-Regular", monospace;
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 20px;
+  --shadow-card: var(--shadow);
+  --shadow-lift: var(--shadow-lift);
+
+  /* Motion tokens */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --animate-fade-up: fade-up 520ms var(--ease-out) both;
+  --animate-scale-in: scale-in 380ms var(--ease-spring) both;
+  --animate-grow-y: grow-y 900ms var(--ease-out) both;
+  --animate-shimmer: shimmer 1.6s linear infinite;
+  --animate-pulse-ring: pulse-ring 2s var(--ease-out) infinite;
+  --animate-float: float 6s ease-in-out infinite;
+
+  @keyframes fade-up {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes scale-in {
+    from {
+      opacity: 0;
+      transform: scale(0.92);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes grow-y {
+    from {
+      transform: scaleY(0);
+    }
+    to {
+      transform: scaleY(1);
+    }
+  }
+  @keyframes shimmer {
+    from {
+      background-position: -200% 0;
+    }
+    to {
+      background-position: 200% 0;
+    }
+  }
+  @keyframes pulse-ring {
+    0% {
+      box-shadow: 0 0 0 0 color-mix(in srgb, currentColor 45%, transparent);
+    }
+    100% {
+      box-shadow: 0 0 0 8px transparent;
+    }
+  }
+  @keyframes float {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-4px);
+    }
+  }
+}
+
+html {
+  background: var(--bg);
+  color: var(--text);
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  font-family: var(--font-sans);
+  line-height: 1.5;
+}
+
+/* Visible keyboard focus everywhere (WCAG 2.2 — 2.4.7, 2.4.11) */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+::selection {
+  background: var(--accent-soft);
+}
+
+/* Money and counts line up in columns */
+.num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Staggered entrance: style={{ "--i": index }} */
+.stagger {
+  animation-delay: calc(var(--i, 0) * 70ms);
+}
+
+/* Cards and buttons react to the pointer */
+.lift {
+  transition:
+    transform 220ms var(--ease-out),
+    box-shadow 220ms var(--ease-out),
+    border-color 220ms var(--ease-out);
+}
+.lift:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-lift);
+  border-color: var(--border-strong);
+}
+.press {
+  transition: transform 120ms var(--ease-out);
+}
+.press:active {
+  transform: scale(0.97);
+}
+
+/* Loading skeleton */
+.skeleton {
+  background: linear-gradient(
+    90deg,
+    var(--surface-2) 25%,
+    var(--surface-3) 50%,
+    var(--surface-2) 75%
+  );
+  background-size: 200% 100%;
+  animation: var(--animate-shimmer);
+}
+
+/* Soft area-chart fill (reference 01) — use with a hue colour as `color` */
+.chart-fill {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, currentColor calc(var(--chart-fade) * 100%), transparent),
+    transparent
+  );
+}
+
+/* Motion off: device setting OR Settings → Branding → Animations = reduced */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+:root[data-motion="reduced"] *,
+:root[data-motion="reduced"] *::before,
+:root[data-motion="reduced"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+}

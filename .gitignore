@@ -1,0 +1,29 @@
+# dependencies
+node_modules/
+
+# next.js / build output
+.next/
+out/
+build/
+next-env.d.ts
+*.tsbuildinfo
+
+# testing
+coverage/
+
+# generated Prisma client (rebuilt by `npm install`)
+src/generated/
+
+# env files: NEVER commit secrets. Only the example file is tracked.
+.env*
+!.env.example
+
+# logs and OS junk
+npm-debug.log*
+*.log
+.DS_Store
+Thumbs.db
+
+# local uploads / exports created during testing
+/tmp/
+/exports/

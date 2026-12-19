@@ -1,0 +1,53 @@
+import type { Metadata, Viewport } from "next";
+import { GeistMono } from "geist/font/mono";
+import { GeistSans } from "geist/font/sans";
+import { headers } from "next/headers";
+import { Footer } from "@/components/shell/footer";
+import "./globals.css";
+
+const appName = process.env.NEXT_PUBLIC_APP_NAME || "Shinzo CRM";
+
+export const metadata: Metadata = {
+  title: { default: appName, template: `%s · ${appName}` },
+  description: "Shinzo CRM — customer relationship management",
+  robots: { index: false, follow: false },
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f4f4f7" },
+    { media: "(prefers-color-scheme: dark)", color: "#17191f" },
+  ],
+};
+
+// Applies a saved light/dark choice before paint (no flash). Uses the CSP nonce.
+const themeScript = `try{var d=document.documentElement,t=localStorage.getItem("theme");if(t==="light"||t==="dark")d.dataset.theme=t;var a=localStorage.getItem("accent-preview");if(/^(mint|sky|violet|pink|amber|coral)$/.test(a||""))d.dataset.accent=a}catch(e){}`;
+
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
+  return (
+    <html
+      lang="en"
+      className={`${GeistSans.variable} ${GeistMono.variable}`}
+      suppressHydrationWarning
+    >
+      <head>
+        {/* Static constant, never user content — allowed exception to the no-raw-HTML rule. */}
+        {/* eslint-disable-next-line react/no-danger */}
+        <script nonce={nonce} dangerouslySetInnerHTML={{ __html: themeScript }} />
+      </head>
+      <body className="bg-bg text-text min-h-dvh antialiased">
+        <a
+          href="#main"
+          className="focus:bg-surface sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-md focus:px-3 focus:py-2"
+        >
+          Skip to content
+        </a>
+        <div className="flex-1">{children}</div>
+        <Footer />
+      </body>
+    </html>
+  );
+}
