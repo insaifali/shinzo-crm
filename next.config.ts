@@ -2,8 +2,11 @@ import type { NextConfig } from "next";
 import { SECURITY_HEADERS } from "./src/server/security/csp";
 
 const nextConfig: NextConfig = {
-  // Webhook URLs and Server Action arguments can include secrets.
-  logging: { incomingRequests: { ignore: [/^\/api\/v1\/webhooks\//] }, serverFunctions: false },
+  // Webhook URLs, directory searches and Server Action arguments can contain private data.
+  logging: {
+    incomingRequests: { ignore: [/^\/api\/v1\/webhooks\//, /^\/(contacts|companies)\b/] },
+    serverFunctions: false,
+  },
   poweredByHeader: false,
   reactStrictMode: true,
   // Static security headers for every response. The CSP (with a per-request nonce) is set in src/proxy.ts.
