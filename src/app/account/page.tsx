@@ -1,3 +1,4 @@
+import { AppShell } from "@/components/shell/app-shell";
 import { cookies } from "next/headers";
 import Link from "next/link";
 import { SignOutButton } from "@clerk/nextjs";
@@ -26,13 +27,19 @@ export default async function Account() {
     options.find((m) => m.organization.id === wanted)?.organization.id ??
     (!wanted && options.length === 1 ? options[0]?.organization.id : undefined);
   const ctx = active ? await requireContext() : null;
-  return (
+  const content = (
     <main id="main" className="mx-auto max-w-4xl space-y-6 p-4 md:p-6">
-      <CompanyHeader options={options} active={active} />
+      {!ctx && <CompanyHeader options={options} active={active} />}
       <h1 className="text-3xl font-semibold">Welcome, {user.displayName}</h1>
       {ctx && (
         <section className={panel}>
           <h2 className="text-mint text-lg font-semibold">Your company is ready</h2>
+          <Link
+            href="/dashboard"
+            className="bg-accent text-accent-on mr-4 inline-block min-h-11 rounded-md px-4 py-3 font-semibold"
+          >
+            Open dashboard
+          </Link>
           {can(ctx.grants, "members.manage") ? (
             <Link className="inline-block py-3 font-semibold underline" href="/members">
               Manage members and invitations →
@@ -120,5 +127,12 @@ export default async function Account() {
         </section>
       </div>
     </main>
+  );
+  return ctx ? (
+    <AppShell ctx={ctx} active="My account">
+      {content}
+    </AppShell>
+  ) : (
+    content
   );
 }

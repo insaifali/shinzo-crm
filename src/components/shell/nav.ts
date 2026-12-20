@@ -14,7 +14,7 @@ import {
   Users,
   Workflow,
 } from "lucide-react";
-import type { Capability } from "@/core/permissions";
+import { can, type Capability, type Grants } from "@/core/permissions";
 import type { Hue } from "../ui";
 
 /** Main navigation (spec §12). Each item shows only if the user has `capability` (checked on the server). */
@@ -134,3 +134,7 @@ export const NAV: readonly NavItem[] = [
     phase: 5,
   },
 ];
+
+export function visibleNavigation(grants: Grants) {
+  return NAV.filter((item) => !item.capability || can(grants, item.capability));
+}

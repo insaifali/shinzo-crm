@@ -223,9 +223,9 @@
   /* Motion tokens */
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
-  --animate-fade-up: fade-up 520ms var(--ease-out) both;
+  --animate-fade-up: fade-up 420ms var(--ease-out) backwards;
   --animate-scale-in: scale-in 380ms var(--ease-spring) both;
-  --animate-grow-y: grow-y 900ms var(--ease-out) both;
+  --animate-grow-y: grow-y 500ms var(--ease-out) both;
   --animate-shimmer: shimmer 1.6s linear infinite;
   --animate-pulse-ring: pulse-ring 2s var(--ease-out) infinite;
   --animate-float: float 6s ease-in-out infinite;
@@ -331,7 +331,7 @@ body {
   border-color: var(--border-strong);
 }
 .press {
-  transition: transform 120ms var(--ease-out);
+  transition: transform 150ms var(--ease-out);
 }
 .press:active {
   transform: scale(0.97);
@@ -358,21 +358,58 @@ body {
   );
 }
 
-/* Motion off: device setting OR Settings → Branding → Animations = reduced */
+button:enabled,
+select,
+summary {
+  cursor: pointer;
+}
+.toast-in {
+  animation: slide-in 280ms var(--ease-out) both;
+}
+@keyframes slide-in {
+  from {
+    translate: 0 12px;
+    opacity: 0;
+  }
+  to {
+    translate: 0 0;
+    opacity: 1;
+  }
+}
+.landing {
+  background:
+    radial-gradient(ellipse at 12% 20%, var(--mint-soft), transparent 43%),
+    radial-gradient(ellipse at 92% 48%, var(--pink-soft), transparent 46%), var(--bg);
+}
+@media (max-width: 767px) {
+  body:has(.workspace) > footer {
+    padding-bottom: calc(5rem + env(safe-area-inset-bottom));
+  }
+  html:has(.workspace) {
+    scroll-padding-bottom: 6rem;
+  }
+}
+/* Respect device and organization preferences, including the shared footer. */
+html:is([data-motion="reduced"], :has([data-motion="reduced"])) *,
+html:is([data-motion="reduced"], :has([data-motion="reduced"])) *::before,
+html:is([data-motion="reduced"], :has([data-motion="reduced"])) *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    animation: none !important;
+    transition: none !important;
     scroll-behavior: auto !important;
   }
+  .lift:hover,
+  .press:active {
+    transform: none;
+  }
 }
-:root[data-motion="reduced"] *,
-:root[data-motion="reduced"] *::before,
-:root[data-motion="reduced"] *::after {
-  animation-duration: 0.01ms !important;
-  animation-iteration-count: 1 !important;
-  transition-duration: 0.01ms !important;
+html:is([data-motion="reduced"], :has([data-motion="reduced"])) :is(.lift:hover, .press:active) {
+  transform: none;
 }

@@ -17,12 +17,12 @@ export function AnimatedNumber({ value, format }: { value: number; format?: "int
     if (!el || !inView) return;
     const fmt = (n: number) =>
       format === "integer" ? Math.round(n).toLocaleString("en-US") : n.toFixed(0);
-    if (reduce || document.documentElement.dataset.motion === "reduced") {
+    if (reduce || el.closest('[data-motion="reduced"]')) {
       el.textContent = fmt(value);
       return;
     }
     const controls = animate(0, value, {
-      duration: 1.1,
+      duration: 0.5,
       ease: [0.22, 1, 0.36, 1],
       onUpdate: (v) => (el.textContent = fmt(v)),
     });

@@ -1,5 +1,8 @@
 "use client";
 import { useState, type FormEvent, type ReactNode } from "react";
+import Link from "next/link";
+import { Button } from "./ui";
+import { Dialog } from "./interactive";
 import { useRouter } from "next/navigation";
 
 const button =
@@ -73,7 +76,11 @@ export function AccountForm({
         setInvite(result.invitation);
         return;
       }
-      router.replace(endpoint === "account" ? "/account" : "/members");
+      router.replace(
+        action === "switch" || action === "accept" || action === "create"
+          ? "/dashboard"
+          : "/members",
+      );
       router.refresh();
       setBusy(false);
       setConfirm(false);
@@ -107,9 +114,9 @@ export function AccountForm({
         >
           Open email draft
         </a>{" "}
-        <a className="inline-block p-3 underline" href="/account">
+        <Link className="inline-block p-3 underline" href="/account">
           Done
-        </a>
+        </Link>
       </div>
     );
   }
@@ -121,27 +128,31 @@ export function AccountForm({
           {error}
         </p>
       )}
-      {confirm && (
-        <p role="alert">
-          Access will end immediately. Open work will move to the reassignment queue.
-        </p>
-      )}
       <div>
-        <button
-          type="submit"
-          disabled={busy}
-          className={
-            danger ? "press text-coral border-coral min-h-11 rounded-md border px-3" : button
-          }
-        >
-          {busy ? "Saving…" : confirm ? "Confirm deactivation" : submit}
-        </button>
-        {confirm && (
-          <button type="button" className="min-h-11 px-4" onClick={() => setConfirm(false)}>
-            Cancel
-          </button>
-        )}
+        <Button variant={danger ? "danger" : "primary"} type="submit" disabled={busy}>
+          {busy ? "Saving…" : submit}
+        </Button>
       </div>
+      {confirm && (
+        <Dialog title="Deactivate member?" onClose={() => setConfirm(false)}>
+          <p className="mb-5">
+            Access will end immediately. Open work will move to the reassignment queue.
+          </p>
+          {error && (
+            <p role="alert" className="text-coral">
+              {error}
+            </p>
+          )}
+          <div className="flex flex-wrap justify-end gap-2">
+            <Button variant="secondary" onClick={() => setConfirm(false)}>
+              Cancel
+            </Button>
+            <Button type="submit" variant="danger" disabled={busy}>
+              {busy ? "Saving…" : "Confirm deactivation"}
+            </Button>
+          </div>
+        </Dialog>
+      )}
     </form>
   );
 }

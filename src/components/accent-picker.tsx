@@ -41,13 +41,13 @@ function choose(value: string) {
 export function AccentPicker() {
   const current = useSyncExternalStore(subscribe, read, () => "mint");
   return (
-    <div role="radiogroup" aria-label="Accent colour preview" className="flex flex-wrap gap-2">
+    <div role="group" aria-label="Accent colour preview" className="flex flex-wrap gap-2">
       {ACCENTS.map((a) => (
         <button
           key={a.value}
           type="button"
-          role="radio"
-          aria-checked={current === a.value}
+
+          aria-pressed={current === a.value}
           aria-label={a.value}
           onClick={() => choose(a.value)}
           className={`press ring-offset-surface grid size-11 place-items-center rounded-full ring-offset-2 transition-transform duration-200 hover:scale-110 ${a.className} ${

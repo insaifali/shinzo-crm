@@ -47,7 +47,7 @@ export function ThemeToggle() {
   const theme = useSyncExternalStore(subscribe, readTheme, () => "system" as Theme);
   return (
     <div
-      role="radiogroup"
+      role="group"
       aria-label="Colour theme"
       className="border-border bg-surface inline-flex rounded-md border p-0.5"
     >
@@ -55,12 +55,12 @@ export function ThemeToggle() {
         <button
           key={value}
           type="button"
-          role="radio"
-          aria-checked={theme === value}
+
+          aria-pressed={theme === value}
           aria-label={label}
           title={label}
           onClick={() => applyTheme(value)}
-          className={`press grid size-9 place-items-center rounded-sm transition-colors duration-200 ${
+          className={`press grid size-11 place-items-center rounded-sm transition-colors duration-200 ${
             theme === value ? "bg-accent text-accent-on" : "text-muted hover:text-text"
           }`}
         >
