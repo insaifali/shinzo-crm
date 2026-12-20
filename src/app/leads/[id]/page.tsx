@@ -79,7 +79,14 @@ export default async function Lead({ params }: { params: Promise<{ id: string }>
           )}
           {lead.qualificationNotes && <p>Qualification notes · {lead.qualificationNotes}</p>}
           {lead.disqualifyReason && <p>Reason · {lead.disqualifyReason}</p>}
-          {lead.deal && <p className="text-green">Converted to deal · {lead.deal.id}</p>}
+          {lead.deal && (
+            <p className="text-green">
+              Converted to deal ·{" "}
+              <Link className={link} href={"/deals/" + lead.deal.id}>
+                View deal
+              </Link>
+            </p>
+          )}
           {canAccessRecord(ctx.grants, "contacts.read", ctx, {
             ownerId: lead.contact.ownerId,
             ownerTeamId: lead.contact.owner?.teamId ?? null,

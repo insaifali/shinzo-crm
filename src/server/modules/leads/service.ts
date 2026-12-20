@@ -1,4 +1,5 @@
 import "server-only";
+import { history } from "../deals/service";
 import { randomUUID } from "node:crypto";
 import type { z } from "zod";
 import { can, mergeGrants, type Capability } from "@/core/permissions";
@@ -345,6 +346,7 @@ export async function change(ctx: Ctx, id: string, input: Change) {
         },
       });
       dealId = deal.id;
+      await history(tx, ctx, deal.id, null, stage.id);
       await event(tx, ctx, "deal.created", deal.id, { leadId: id });
     }
     await tx.lead.update({

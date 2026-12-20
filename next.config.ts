@@ -5,7 +5,7 @@ const nextConfig: NextConfig = {
   // Webhook URLs, directory searches and Server Action arguments can contain private data.
   logging: {
     incomingRequests: {
-      ignore: [/^\/api\/v1\/(webhooks|forms)\//, /^\/(contacts|companies|leads)\b/],
+      ignore: [/^\/api\/v1\/(webhooks|forms)\//, /^\/(contacts|companies|leads|deals)\b/],
     },
     serverFunctions: false,
   },
