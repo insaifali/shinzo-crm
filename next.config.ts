@@ -4,7 +4,9 @@ import { SECURITY_HEADERS } from "./src/server/security/csp";
 const nextConfig: NextConfig = {
   // Webhook URLs, directory searches and Server Action arguments can contain private data.
   logging: {
-    incomingRequests: { ignore: [/^\/api\/v1\/webhooks\//, /^\/(contacts|companies)\b/] },
+    incomingRequests: {
+      ignore: [/^\/api\/v1\/(webhooks|forms)\//, /^\/(contacts|companies|leads)\b/],
+    },
     serverFunctions: false,
   },
   poweredByHeader: false,

@@ -10,7 +10,7 @@ export interface RouteMeta {
 }
 
 interface Options {
-  /** Skip the Origin check (ONLY for signed webhooks) */
+  /** Skip the Origin check (Signed webhooks or public forms that check their own allowed origins) */
   allowCrossOrigin?: boolean;
   rateLimiter?: RateLimiter;
   /** Default: hashed client IP + path */
@@ -59,8 +59,8 @@ export function apiRoute(
       if (status >= 500)
         logger.error("api.unhandled_error", {
           correlationId,
-          ...(new URL(req.url).pathname.startsWith("/api/v1/webhooks/")
-            ? { path: "/api/v1/webhooks" }
+          ...(/^\/api\/v1\/(webhooks|forms|leads)\//.test(new URL(req.url).pathname)
+            ? { path: "/api/v1/[redacted]" }
             : { path: new URL(req.url).pathname, error: err }),
         });
       else logger.info("api.rejected", { correlationId, status, code: body.error.code });

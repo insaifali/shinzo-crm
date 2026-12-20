@@ -1,3 +1,4 @@
+import { WebsiteForm } from "@/app/leads/controls";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AppShell, workspaceContext } from "@/components/shell/app-shell";
@@ -130,15 +131,33 @@ export async function Settings({
           .map(async (g, i) => {
             const p = g as WebhookProvider;
             const hook = hooks.find((h) => h.provider === channels[p]);
+            const form =
+              g === "website_form" ? hooks.find((h) => h.provider === "WEBSITE_FORM") : undefined;
             return (
-              <Group
-                key={g}
-                group={g}
-                index={i}
-                scope={scope}
-                fields={await listOrganizationSettings(ctx, g)}
-                url={hook ? buildWebhookUrl(serverEnv().APP_URL, p, hook.webhookKey) : undefined}
-              />
+              <div key={g}>
+                <Group
+                  key={g}
+                  group={g}
+                  index={i}
+                  scope={scope}
+                  fields={await listOrganizationSettings(ctx, g)}
+                  url={hook ? buildWebhookUrl(serverEnv().APP_URL, p, hook.webhookKey) : undefined}
+                />
+                {g === "website_form" && (
+                  <WebsiteForm
+                    key={form?.webhookKey}
+                    org={scope}
+                    url={
+                      form
+                        ? new URL(
+                            "/api/v1/forms/" + form.webhookKey,
+                            serverEnv().APP_URL,
+                          ).toString()
+                        : undefined
+                    }
+                  />
+                )}
+              </div>
             );
           }),
       );
