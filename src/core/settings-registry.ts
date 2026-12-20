@@ -20,6 +20,7 @@ export type SettingGroup =
   | "platform.email"
   | "platform.google_oauth"
   | "platform.microsoft_oauth"
+  | "general"
   | "branding"
   | "email"
   | "whatsapp"
@@ -81,6 +82,7 @@ export const GROUP_INFO: Readonly<
     title: "Microsoft app",
     description: "OAuth app used when a company connects Outlook mail or calendar.",
   },
+  general: { title: "General", description: "Company details and calendar", scope: "organization" },
   branding: {
     scope: "organization",
     title: "Branding",
@@ -131,6 +133,15 @@ export const GROUP_INFO: Readonly<
 const HTTPS = ["https:"] as const;
 
 export const SETTINGS: readonly SettingDef[] = [
+  {
+    key: "general.legal_name",
+    label: "Legal name",
+    group: "general",
+    scope: "organization",
+    kind: "text",
+    maxLength: 200,
+    help: "Registered business name for documents.",
+  },
   // ---------------- Platform ----------------
   {
     key: "storage.endpoint",

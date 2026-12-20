@@ -31,6 +31,11 @@ export default async function Account() {
     <main id="main" className="mx-auto max-w-4xl space-y-6 p-4 md:p-6">
       {!ctx && <CompanyHeader options={options} active={active} />}
       <h1 className="text-3xl font-semibold">Welcome, {user.displayName}</h1>
+      {user.isPlatformAdmin && (
+        <Link className="text-accent underline" href="/settings/platform">
+          Platform settings
+        </Link>
+      )}
       {ctx && (
         <section className={panel}>
           <h2 className="text-mint text-lg font-semibold">Your company is ready</h2>
@@ -51,7 +56,7 @@ export default async function Account() {
       )}
       <div className="grid items-start gap-5 md:grid-cols-2">
         {(!options.length || user.isPlatformAdmin) && (
-          <section className={panel}>
+          <section id="create" className={panel}>
             <h2 className="text-violet text-xl font-semibold">Create a company</h2>
             <AccountForm action="create" submit="Create company">
               <label>

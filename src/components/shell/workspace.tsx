@@ -6,7 +6,6 @@ import { Bell, ChevronDown, Ellipsis, Search } from "lucide-react";
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { Brand } from "./brand";
 import { ThemeToggle } from "../theme-toggle";
-import { AccentPicker } from "../accent-picker";
 import { Avatar, Button, Input, Select } from "../ui";
 import { Dialog } from "../interactive";
 import { AccountForm } from "../account-forms";
@@ -224,8 +223,6 @@ export function Workspace({
                   </Link>
                 )}
                 <ThemeToggle />
-                <p className="mt-2 text-sm">Accent preview</p>
-                <AccentPicker />
                 <SignOutButton>
                   <Button variant="secondary">Sign out</Button>
                 </SignOutButton>

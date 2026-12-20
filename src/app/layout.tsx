@@ -4,7 +4,29 @@ import { GeistMono } from "geist/font/mono";
 import { GeistSans } from "geist/font/sans";
 import { headers } from "next/headers";
 import { Footer } from "@/components/shell/footer";
+import { requireContext } from "@/server/auth/context";
+import { AppError } from "@/server/errors";
+import { readOrganizationSetting } from "@/server/settings";
 import "./globals.css";
+async function branding() {
+  if (
+    !process.env.CLERK_SECRET_KEY ||
+    !process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY ||
+    !process.env.DATABASE_URL
+  )
+    return [];
+  try {
+    const ctx = await requireContext();
+    return await Promise.all(
+      ["brand.accent", "brand.default_theme", "brand.animations"].map((k) =>
+        readOrganizationSetting(ctx.organizationId, k),
+      ),
+    );
+  } catch (e) {
+    if (e instanceof AppError) return [];
+    throw e;
+  }
+}
 
 const appName = process.env.NEXT_PUBLIC_APP_NAME || "Shinzo CRM";
 
@@ -24,13 +46,17 @@ export const viewport: Viewport = {
 };
 
 // Applies a saved light/dark choice before paint (no flash). Uses the CSP nonce.
-const themeScript = `try{var d=document.documentElement,t=localStorage.getItem("theme");if(t==="light"||t==="dark")d.dataset.theme=t;var a=localStorage.getItem("accent-preview");if(/^(mint|sky|violet|pink|amber|coral)$/.test(a||""))d.dataset.accent=a}catch(e){}`;
+const themeScript = `try{var d=document.documentElement,t=localStorage.getItem("theme");if(t==="light"||t==="dark")d.dataset.theme=t;var a=localStorage.getItem("accent-preview");if(!d.dataset.accent&&/^(mint|sky|violet|pink|amber|coral)$/.test(a||""))d.dataset.accent=a}catch(e){}`;
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const [accent, theme, motion] = await branding();
   const nonce = (await headers()).get("x-nonce") ?? undefined;
   return (
     <html
       lang="en"
+      data-accent={accent}
+      data-theme={theme}
+      data-motion={motion}
       className={`${GeistSans.variable} ${GeistMono.variable}`}
       suppressHydrationWarning
     >

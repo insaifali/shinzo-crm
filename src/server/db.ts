@@ -27,7 +27,8 @@ export function rawDb(): PrismaClient {
   }
   const client = new PrismaClient({
     adapter: new PrismaPg({ connectionString }),
-    log: process.env.NODE_ENV === "development" ? ["warn", "error"] : ["error"],
+    // Prisma diagnostics can contain webhook keys and user input. Use sanitized service errors.
+    log: [],
   });
   globalForPrisma.prisma = client;
   globalForPrisma.prismaConstructor = PrismaClient;

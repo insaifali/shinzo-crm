@@ -76,11 +76,11 @@ export function AccountForm({
         setInvite(result.invitation);
         return;
       }
-      router.replace(
-        action === "switch" || action === "accept" || action === "create"
-          ? "/dashboard"
-          : "/members",
-      );
+      if (action === "switch" || action === "accept" || action === "create") {
+        window.location.replace("/dashboard");
+        return;
+      }
+      router.replace("/members");
       router.refresh();
       setBusy(false);
       setConfirm(false);

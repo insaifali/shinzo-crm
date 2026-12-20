@@ -152,6 +152,6 @@ export function requireRecordAccess(
 }
 
 /** Platform settings and company-account creation. Never granted by a company role. */
-export function requirePlatformAdmin(ctx: RequestContext): void {
+export function requirePlatformAdmin(ctx: Pick<RequestContext, "isPlatformAdmin">): void {
   if (!ctx.isPlatformAdmin) throw notFound();
 }

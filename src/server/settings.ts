@@ -1,5 +1,5 @@
 import "server-only";
-import { randomBytes } from "node:crypto";
+import { randomUUID, randomBytes } from "node:crypto";
 import { type Capability } from "@/core/permissions";
 import {
   GROUP_INFO,
@@ -36,6 +36,7 @@ const INTEGRATION_GROUPS = new Set<SettingGroup>([
   "payhere",
   "stripe",
   "xero",
+  "automation",
 ]);
 
 function capabilityFor(def: SettingDef): Capability {
@@ -73,7 +74,7 @@ export async function listOrganizationSettings(
 }
 
 export async function listPlatformSettings(
-  ctx: RequestContext,
+  ctx: Pick<RequestContext, "userId" | "isPlatformAdmin">,
   group: SettingGroup,
 ): Promise<SettingView[]> {
   requirePlatformAdmin(ctx);
@@ -124,11 +125,25 @@ function prepare(def: SettingDef, raw: string | null, aad: string) {
   };
 }
 
+export type SettingsTx = Parameters<Parameters<ReturnType<typeof tenantDb>["$transaction"]>[0]>[0];
+export async function changed(tx: SettingsTx, organizationId: string, eventType: string) {
+  await tx.outboxEvent.create({
+    data: {
+      organizationId,
+      eventType,
+      aggregateType: "organization",
+      aggregateId: organizationId,
+      payload: {},
+      correlationId: randomUUID(),
+    },
+  });
+}
 /** Set (or clear with null) one company setting. */
 export async function setOrganizationSetting(
   ctx: RequestContext,
   settingKey: string,
   raw: string | null,
+  transaction?: SettingsTx,
 ): Promise<void> {
   const def = getSettingDef(settingKey);
   if (!def || def.scope !== "organization") throw notFound();
@@ -136,9 +151,20 @@ export async function setOrganizationSetting(
   if (def.generated && raw !== null)
     throw invalid("GENERATED_SETTING", `${def.label} is generated — use Regenerate`);
   const data = prepare(def, raw, settingAad("organization", def.key, ctx.organizationId));
-  // One transaction for the change + its audit row. The transaction client is not auto-scoped,
-  // so organizationId is set explicitly on every statement below.
-  await rawDb().$transaction(async (tx) => {
+  const save = async (tx: SettingsTx) => {
+    // A write-only password must never follow a changed SMTP destination.
+    if (def.key === "email.smtp_host") {
+      const saved = await tx.organizationSetting.findFirst({
+        where: { organizationId: ctx.organizationId, key: "email.password" },
+        select: { encryptedValue: true },
+      });
+      if (saved?.encryptedValue)
+        throw invalid(
+          "SMTP_HOST",
+          "Clear the SMTP password before changing the host, then enter it again.",
+        );
+    }
+    await changed(tx, ctx.organizationId, "setting.changed");
     await tx.organizationSetting.upsert({
       where: { organizationId_key: { organizationId: ctx.organizationId, key: def.key } },
       create: {
@@ -159,7 +185,9 @@ export async function setOrganizationSetting(
         metadata: { key: def.key, secret: Boolean(def.secret) },
       },
     });
-  });
+  };
+  if (transaction) await save(transaction);
+  else await tenantDb(ctx.organizationId).$transaction(save);
 }
 
 /** Create or replace a generated secret (webhook verify token). Returns it ONCE so the admin can copy it. */
@@ -178,32 +206,34 @@ export async function regenerateOrganizationSecret(
     ),
     secretHint: secretHint(token),
   };
-  const db = tenantDb(ctx.organizationId);
-  await db.organizationSetting.upsert({
-    where: { organizationId_key: { organizationId: ctx.organizationId, key: def.key } },
-    create: {
-      organizationId: ctx.organizationId,
-      key: def.key,
-      ...data,
-      updatedById: ctx.membershipId,
-    },
-    update: { ...data, updatedById: ctx.membershipId },
-  });
-  await db.auditLog.create({
-    data: {
-      organizationId: ctx.organizationId,
-      actorType: "USER",
-      actorId: ctx.membershipId,
-      action: "setting.regenerated",
-      targetType: "setting",
-      metadata: { key: def.key },
-    },
+  await tenantDb(ctx.organizationId).$transaction(async (db) => {
+    await changed(db, ctx.organizationId, "setting.regenerated");
+    await db.organizationSetting.upsert({
+      where: { organizationId_key: { organizationId: ctx.organizationId, key: def.key } },
+      create: {
+        organizationId: ctx.organizationId,
+        key: def.key,
+        ...data,
+        updatedById: ctx.membershipId,
+      },
+      update: { ...data, updatedById: ctx.membershipId },
+    });
+    await db.auditLog.create({
+      data: {
+        organizationId: ctx.organizationId,
+        actorType: "USER",
+        actorId: ctx.membershipId,
+        action: "setting.regenerated",
+        targetType: "setting",
+        metadata: { key: def.key },
+      },
+    });
   });
   return token;
 }
 
 export async function setPlatformSetting(
-  ctx: RequestContext,
+  ctx: Pick<RequestContext, "userId" | "isPlatformAdmin">,
   settingKey: string,
   raw: string | null,
 ): Promise<void> {
@@ -212,19 +242,32 @@ export async function setPlatformSetting(
   if (!def || def.scope !== "platform") throw notFound();
   const data = prepare(def, raw, settingAad("platform", def.key));
   // rawDb: platform-level table; caller verified as platform admin.
-  await rawDb().platformSetting.upsert({
-    where: { key: def.key },
-    create: { key: def.key, ...data, updatedById: ctx.userId },
-    update: { ...data, updatedById: ctx.userId },
-  });
-  await rawDb().auditLog.create({
-    data: {
-      actorType: "USER",
-      actorId: ctx.userId,
-      action: "platform_setting.updated",
-      targetType: "platform_setting",
-      metadata: { key: def.key },
-    },
+  await rawDb().$transaction(async (tx) => {
+    if (def.key === "system_email.smtp_host") {
+      const saved = await tx.platformSetting.findUnique({
+        where: { key: "system_email.password" },
+        select: { encryptedValue: true },
+      });
+      if (saved?.encryptedValue)
+        throw invalid(
+          "SMTP_HOST",
+          "Clear the SMTP password before changing the host, then enter it again.",
+        );
+    }
+    await tx.platformSetting.upsert({
+      where: { key: def.key },
+      create: { key: def.key, ...data, updatedById: ctx.userId },
+      update: { ...data, updatedById: ctx.userId },
+    });
+    await tx.auditLog.create({
+      data: {
+        actorType: "USER",
+        actorId: ctx.userId,
+        action: "platform_setting.updated",
+        targetType: "platform_setting",
+        metadata: { key: def.key },
+      },
+    });
   });
 }
 

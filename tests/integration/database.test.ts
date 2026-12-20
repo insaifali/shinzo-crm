@@ -32,24 +32,27 @@ beforeAll(async () => {
 afterAll(async () => {
   // Never initialize a client if the URL guard failed.
   if (!created) return;
-  // Only the test bootstrap client owns these two temporary organizations.
+  // rawDb: clean up both bootstrap fixtures atomically, restricted to this run's UUIDs.
   const db = rawDb();
+  const ids = { in: [a, b] };
+  const where = { organizationId: ids };
   try {
-    for (const id of [a, b]) {
-      const scoped = tenantDb(id);
-      await scoped.$transaction([
-        scoped.payment.deleteMany({ where: { organizationId: id } }),
-        scoped.webhookEvent.deleteMany({ where: { organizationId: id } }),
-        scoped.integration.deleteMany({ where: { organizationId: id } }),
-        scoped.deal.deleteMany({ where: { organizationId: id } }),
-        scoped.pipelineStage.deleteMany({ where: { organizationId: id } }),
-        scoped.pipeline.deleteMany({ where: { organizationId: id } }),
-        scoped.lead.deleteMany({ where: { organizationId: id } }),
-        scoped.leadSource.deleteMany({ where: { organizationId: id } }),
-        scoped.contact.deleteMany({ where: { organizationId: id } }),
-      ]);
-    }
-    await db.organization.deleteMany({ where: { id: { in: [a, b] } } });
+    // Allow for remote connection latency separately from the time spent deleting rows.
+    await db.$transaction(
+      async (tx) => {
+        await tx.payment.deleteMany({ where });
+        await tx.webhookEvent.deleteMany({ where });
+        await tx.integration.deleteMany({ where });
+        await tx.deal.deleteMany({ where });
+        await tx.pipelineStage.deleteMany({ where });
+        await tx.pipeline.deleteMany({ where });
+        await tx.lead.deleteMany({ where });
+        await tx.leadSource.deleteMany({ where });
+        await tx.contact.deleteMany({ where });
+        await tx.organization.deleteMany({ where: { id: ids } });
+      },
+      { maxWait: 15_000, timeout: 30_000 },
+    );
   } finally {
     await db.$disconnect();
     vi.unstubAllEnvs();

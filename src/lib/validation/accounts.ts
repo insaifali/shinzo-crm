@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { currency, email, id, requiredText } from "./common";
 
-const timezone = requiredText(64).refine((value) => {
+export const timezone = requiredText(64).refine((value) => {
   try {
     new Intl.DateTimeFormat("en", { timeZone: value });
     return true;

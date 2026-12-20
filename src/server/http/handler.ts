@@ -59,8 +59,9 @@ export function apiRoute(
       if (status >= 500)
         logger.error("api.unhandled_error", {
           correlationId,
-          path: new URL(req.url).pathname,
-          error: err,
+          ...(new URL(req.url).pathname.startsWith("/api/v1/webhooks/")
+            ? { path: "/api/v1/webhooks" }
+            : { path: new URL(req.url).pathname, error: err }),
         });
       else logger.info("api.rejected", { correlationId, status, code: body.error.code });
       return Response.json(body, {
