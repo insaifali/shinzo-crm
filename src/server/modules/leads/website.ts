@@ -1,4 +1,5 @@
 import "server-only";
+import { automaticTask } from "../tasks/events";
 import { createHash } from "node:crypto";
 import { resolveIdentity, type IdentityChannel } from "@/core/identity";
 import { isValidWebhookKey } from "@/core/settings-registry";
@@ -84,13 +85,10 @@ export async function inquiry(key: string, origin: string | null, body: unknown)
           reason: "Website inquiry needs identity verification",
         },
       });
-      await tx.task.create({
-        data: {
-          organizationId,
-          title: "Review website inquiry identities",
-          description: data.message,
-          occurrenceKey: "identity:" + conflict.id,
-        },
+      await automaticTask(tx, organizationId, {
+        title: "Review website inquiry identities",
+        description: data.message,
+        occurrenceKey: "identity:" + conflict.id,
       });
       await event(tx, actor, "identity_conflict.created", conflict.id);
       return;

@@ -1,4 +1,5 @@
 import "server-only";
+import { changed } from "../tasks/events";
 import { tenantDb } from "@/server/db";
 import { requireCapability } from "@/server/auth/context";
 import { conflict, notFound } from "@/server/errors";
@@ -72,8 +73,10 @@ export async function execute(ctx: Ctx, input: Command) {
     }
     if ((input.op === "create" || input.op === "edit") && input.companyId)
       await business(tx, ctx, input.companyId);
+    let previous: string | undefined;
     if (input.op !== "create") {
       const row = await person(tx, ctx, input.id, "contacts.write");
+      previous = row.lifecycleState;
       if (row.version !== input.version) throw conflict();
     }
     if (input.op === "create" || input.op === "identity") {
@@ -155,6 +158,14 @@ export async function execute(ctx: Ctx, input: Command) {
       where: { id, version },
       data: { ...changes, version: { increment: 1 } },
     });
+    if (changes.lifecycleState && previous !== changes.lifecycleState)
+      await changed(
+        tx,
+        ctx,
+        "contact",
+        id,
+        "Lifecycle changed from " + previous + " to " + changes.lifecycleState,
+      );
     if (input.op === "consent") {
       const { channel, purpose, status, source } = input;
       const key = { contactId: id, channel, purpose };

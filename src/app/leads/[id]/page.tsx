@@ -1,3 +1,4 @@
+import { Timeline } from "../../tasks/timeline";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { workspaceContext, AppShell } from "@/components/shell/app-shell";
@@ -8,7 +9,13 @@ import { detail, workers, assignable } from "@/server/modules/leads/service";
 import { Card, Badge, Select, Textarea } from "@/components/ui";
 import { wrap, row, link, missing } from "../../contacts/shared";
 import { LeadForm } from "../controls";
-export default async function Lead({ params }: { params: Promise<{ id: string }> }) {
+export default async function Lead({
+  params,
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+  params: Promise<{ id: string }>;
+}) {
   const { id } = await params;
   if (!uuid.safeParse(id).success) notFound();
   const ctx = await workspaceContext();
@@ -159,6 +166,7 @@ export default async function Lead({ params }: { params: Promise<{ id: string }>
             </details>
           </Card>
         )}
+        <Timeline ctx={ctx} target="lead" recordId={id} searchParams={searchParams} />
       </main>
     </AppShell>
   );

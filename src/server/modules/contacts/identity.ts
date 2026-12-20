@@ -1,4 +1,5 @@
 import "server-only";
+import { automaticTask } from "../tasks/events";
 import { randomUUID } from "node:crypto";
 import type { CountryCode } from "libphonenumber-js";
 import {
@@ -120,13 +121,10 @@ export async function queue(tx: Tx, ctx: Ctx, candidateIds: string[], identifier
       reason: "Different contacts share the submitted identifiers",
     },
   });
-  await tx.task.create({
-    data: {
-      organizationId,
-      title: "Review conflicting contact identities",
-      createdById: ctx.membershipId,
-      occurrenceKey: "identity:" + id,
-    },
+  await automaticTask(tx, organizationId, {
+    title: "Review conflicting contact identities",
+    createdById: ctx.membershipId,
+    occurrenceKey: "identity:" + id,
   });
   await record(tx, ctx, "identity_conflict.created", id);
 }

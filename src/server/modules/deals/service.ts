@@ -1,4 +1,5 @@
 import "server-only";
+import { changed } from "../tasks/events";
 import { randomUUID, createHash } from "node:crypto";
 import type { z } from "zod";
 import { checkStageMove, checkClose, checkReopen } from "@/core/deal-rules";
@@ -139,6 +140,21 @@ export async function mutate(ctx: Ctx, id: string, input: DealRequest) {
     });
     if (!saved.count) throw conflict();
     await history(tx, ctx, id, deal.stageId, next.id);
+    const verb = closing
+      ? next.stageType === "WON"
+        ? "Won"
+        : "Lost"
+      : input.action === "reopen"
+        ? "Reopened"
+        : "Stage changed";
+    await changed(
+      tx,
+      ctx,
+      "deal",
+      id,
+      verb + " · " + deal.stage.name + " → " + next.name,
+      "STAGE_CHANGE",
+    );
     const metadata = { previousStageId: deal.stageId, nextStageId: next.id, version: version + 1 };
     await log(tx, ctx, "deal.stage_changed", id, metadata);
     if (closing)

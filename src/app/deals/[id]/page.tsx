@@ -1,3 +1,4 @@
+import { Timeline } from "../../tasks/timeline";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { can } from "@/core/permissions";
@@ -10,7 +11,13 @@ import { Badge, Card } from "@/components/ui";
 import { missing, wrap, row, link } from "../../contacts/shared";
 import { Editor, ValueFields } from "../forms";
 import { Board } from "../board";
-export default async function Detail({ params }: { params: Promise<{ id: string }> }) {
+export default async function Detail({
+  params,
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+  params: Promise<{ id: string }>;
+}) {
   const ctx = await workspaceContext();
   const { id } = await params;
   if (!uuid.safeParse(id).success || !can(ctx.grants, "deals.read")) notFound();
@@ -83,15 +90,7 @@ export default async function Detail({ params }: { params: Promise<{ id: string 
               ))
             : "No moves recorded yet."}
         </Card>
-        <Card title="Activities" index={2}>
-          {d.activities.length
-            ? d.activities.map((a) => (
-                <p key={a.id}>
-                  {a.date} · {a.text}
-                </p>
-              ))
-            : "No activity logged yet. The full timeline arrives in Phase 9."}
-        </Card>
+        <Timeline ctx={ctx} target="deal" recordId={id} searchParams={searchParams} />
       </main>
     </AppShell>
   );

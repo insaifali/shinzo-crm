@@ -1,3 +1,4 @@
+import { Timeline } from "../../tasks/timeline";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AppShell } from "@/components/shell/app-shell";
@@ -10,7 +11,13 @@ import { Card, Badge, Input, Select } from "@/components/ui";
 import { Heading, context, missing, Profile, IdentityFields, link, row, wrap } from "../shared";
 import { Editor } from "../forms";
 
-export default async function Detail({ params }: { params: Promise<{ id: string }> }) {
+export default async function Detail({
+  params,
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+  params: Promise<{ id: string }>;
+}) {
   const { id } = await params;
   if (!uuid.safeParse(id).success) notFound();
   const ctx = await context();
@@ -126,9 +133,7 @@ export default async function Detail({ params }: { params: Promise<{ id: string 
             </Editor>
           )}
         </Card>
-        <Card title="Timeline" index={3}>
-          Related activity will appear here in a later phase.
-        </Card>
+        <Timeline ctx={ctx} target="contact" recordId={id} searchParams={searchParams} />
         {write && (
           <Editor
             org={org}

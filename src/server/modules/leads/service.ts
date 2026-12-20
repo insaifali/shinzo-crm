@@ -1,4 +1,5 @@
 import "server-only";
+import { automaticTask, firstResponse, changed } from "../tasks/events";
 import { history } from "../deals/service";
 import { randomUUID } from "node:crypto";
 import type { z } from "zod";
@@ -169,17 +170,14 @@ export async function capture(
       where: { id: contact.id, ownerId: null },
       data: { ownerId, version: { increment: 1 } },
     });
-  await tx.task.create({
-    data: {
-      organizationId,
-      title: "Respond to inquiry",
-      source: "AUTOMATION",
-      leadId: lead.id,
-      contactId: contact.id,
-      assigneeId: ownerId,
-      occurrenceKey: "respond:" + lead.id,
-      priority,
-    },
+  await automaticTask(tx, organizationId, {
+    title: "Respond to inquiry",
+    dueAt: await firstResponse(tx, organizationId, lead.createdAt),
+    leadId: lead.id,
+    contactId: contact.id,
+    assigneeId: ownerId,
+    occurrenceKey: "respond:" + lead.id,
+    priority,
   });
   await event(tx, actor, "lead.created", lead.id, {
     ownerId,
@@ -375,6 +373,13 @@ export async function change(ctx: Ctx, id: string, input: Change) {
             ? { status: "DONE", completedAt: new Date() }
             : { status: "CANCELLED" },
       });
+    await changed(
+      tx,
+      ctx,
+      "lead",
+      id,
+      "Lead status changed from " + lead.status.toLowerCase() + " to " + status.toLowerCase(),
+    );
     await event(tx, ctx, "lead." + status.toLowerCase(), id, dealId ? { dealId } : {});
     return { id, dealId };
   });
